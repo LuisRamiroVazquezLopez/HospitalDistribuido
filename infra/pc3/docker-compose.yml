@@ -84,8 +84,33 @@ services:
           cp /etc/mysql/replicacion-origen.cnf /etc/mysql/conf.d/replicacion.cnf
           chmod 644 /etc/mysql/conf.d/replicacion.cnf
           exec docker-entrypoint.sh mysqld --innodb-buffer-pool-size=${MYSQL_BUFFER_POOL}
+  postgres-standby:
+    image: postgres:18.7
+    container_name: postgres-standby
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_REPL_USER: ${POSTGRES_REPL_USER}
+      POSTGRES_REPL_PASSWORD: ${POSTGRES_REPL_PASSWORD}
+    volumes:
+      - postgres-standby-datos:/var/lib/postgresql
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+          echo "Standby vacio: clonando el primario de ${PC2_IP}:5433..."
+          until pg_isready -h ${PC2_IP} -p 5433 -q; do sleep 2; done
+          install -d -o postgres -g postgres -m 700 "$$PGDATA"
+          gosu postgres env PGPASSWORD="$$POSTGRES_REPL_PASSWORD" \
+            pg_basebackup -h ${PC2_IP} -p 5433 -U "$$POSTGRES_REPL_USER" \
+              -D "$$PGDATA" -X stream -S standby_pc3 -R -P
+        fi
+        exec docker-entrypoint.sh postgres
 volumes:
   shard1-c-datos:
   shard2-c-datos:
   cfg3-datos:
   mysql-replica-datos:
+  postgres-standby-datos:
