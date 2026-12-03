@@ -68,8 +68,24 @@ services:
         chmod 400 /tmp/keyfile
         chown 999:999 /tmp/keyfile
         exec docker-entrypoint.sh mongos --configdb rs-config/${PC1_IP}:27101,${PC2_IP}:27102,${PC3_IP}:27103 --port 27017 --bind_ip_all --keyFile /tmp/keyfile
+  mysql-primario:
+    image: mysql:8.4.13
+    container_name: mysql-primario
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: hospital
+      MYSQL_USER: ${MYSQL_APP_USER}
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD}
+    volumes:
+      - mysql-primario-datos:/var/lib/mysql
+      - ../mysql/primario/my.cnf:/etc/mysql/conf.d/replicacion.cnf:ro
+      - ../../bd/mysql/01_esquema.sql:/docker-entrypoint-initdb.d/01_esquema.sql:ro
+    command: ["--innodb-buffer-pool-size=${MYSQL_BUFFER_POOL}"]
 
 volumes:
   shard1-a-datos:
   shard2-a-datos:
   cfg1-datos:
+  mysql-primario-datos:
