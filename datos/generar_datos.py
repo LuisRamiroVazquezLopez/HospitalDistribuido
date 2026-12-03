@@ -48,8 +48,9 @@ DIAS_TURNOS = 60                 # turnos del personal de los últimos 60 días
 CONSULTORIOS_POR_SUCURSAL = {1: 40, 2: 20, 3: 15, 4: 15, 5: 10}
 
 RAIZ = Path(__file__).resolve().parent.parent
-AHORA = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
-
+# Fecha de referencia FIJA: con ella y la semilla, cualquier recarga (de un motor o de
+# los tres, hoy o mañana) produce exactamente los mismos datos y las fechas cuadran entre motores.
+AHORA = datetime(2026, 12, 4, 0, 0, tzinfo=timezone.utc)
 # ---------------------------------------------------------------- catálogos fijos
 
 ESPECIALIDADES = [
