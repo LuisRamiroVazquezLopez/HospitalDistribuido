@@ -90,4 +90,12 @@ sh.shardCollection('hospital.resultados_laboratorio', { paciente_id: 'hashed' })
 sh.shardCollection('hospital.eventos', { paciente_id: 'hashed' });
 "
 
+echo "== Usuario de la API"
+docker exec -e MONGO_ADMIN_PASSWORD -e MONGO_APP_USER -e MONGO_APP_PASSWORD mongos1 mongosh --port 27017 --quiet --eval "
+db.getSiblingDB('admin').auth('admin', process.env.MONGO_ADMIN_PASSWORD);
+db.getSiblingDB('admin').createUser({
+  user: process.env.MONGO_APP_USER, pwd: process.env.MONGO_APP_PASSWORD,
+  roles: [ { role: 'readWrite', db: 'hospital' } ]
+})"
+
 echo "== Cluster listo"

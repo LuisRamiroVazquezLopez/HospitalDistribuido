@@ -2,3 +2,6 @@ faker
 pymysql[rsa]
 psycopg[binary]
 pymongo
+fastapi
+uvicorn[standard]
+prometheus-client
