@@ -84,8 +84,91 @@ services:
       - ../../bd/mysql/01_esquema.sql:/docker-entrypoint-initdb.d/01_esquema.sql:ro
     command: ["--innodb-buffer-pool-size=${MYSQL_BUFFER_POOL}"]
 
+     # ------------------------------------------------ Monitoreo
+  mysql-exporter:
+    image: prom/mysqld-exporter:v0.21.0
+    container_name: mysql-exporter
+    ports:
+      - "9104:9104"
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${EXPORTER_PASSWORD}
+    command: ["--mysqld.address=mysql-primario:3306", "--mysqld.username=exporter"]
+
+  mongo-exporter-config:
+    image: percona/mongodb_exporter:0.55.0
+    container_name: mongo-exporter-config
+    ports:
+      - "9216:9216"
+    environment:
+      MONGODB_PASSWORD: ${EXPORTER_PASSWORD}
+    command:
+      - --mongodb.uri=mongodb://${PC1_IP}:27101,${PC2_IP}:27102,${PC3_IP}:27103/admin?replicaSet=rs-config
+      - --mongodb.user=exporter
+      - --mongodb.direct-connect=false
+      - --collector.replicasetstatus
+      - --collector.diagnosticdata
+
+  mongo-exporter-shard1:
+    image: percona/mongodb_exporter:0.55.0
+    container_name: mongo-exporter-shard1
+    ports:
+      - "9217:9216"
+    environment:
+      MONGODB_PASSWORD: ${EXPORTER_PASSWORD}
+    command:
+      - --mongodb.uri=mongodb://${PC1_IP}:27201,${PC2_IP}:27202,${PC3_IP}:27203/admin?replicaSet=rs-shard1
+      - --mongodb.user=exporter
+      - --mongodb.direct-connect=false
+      - --collector.replicasetstatus
+      - --collector.diagnosticdata
+
+  mongo-exporter-shard2:
+    image: percona/mongodb_exporter:0.55.0
+    container_name: mongo-exporter-shard2
+    ports:
+      - "9218:9216"
+    environment:
+      MONGODB_PASSWORD: ${EXPORTER_PASSWORD}
+    command:
+      - --mongodb.uri=mongodb://${PC1_IP}:27301,${PC2_IP}:27302,${PC3_IP}:27303/admin?replicaSet=rs-shard2
+      - --mongodb.user=exporter
+      - --mongodb.direct-connect=false
+      - --collector.replicasetstatus
+      - --collector.diagnosticdata
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - prometheus-datos:/prometheus
+      - ../monitoreo/prometheus:/etc/prometheus/origen:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        sed -e "s/__PC1_IP__/${PC1_IP}/g" -e "s/__PC2_IP__/${PC2_IP}/g" -e "s/__PC3_IP__/${PC3_IP}/g" /etc/prometheus/origen/prometheus.yml > /tmp/prometheus.yml
+        exec /bin/prometheus --config.file=/tmp/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=7d
+
+  grafana:
+    image: grafana/grafana:13.0.14
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/tableros/hospital.json
+    volumes:
+      - grafana-datos:/var/lib/grafana
+      - ../monitoreo/grafana/aprovisionamiento:/etc/grafana/provisioning:ro
+      - ../monitoreo/grafana/tableros:/etc/grafana/tableros:ro
+    depends_on:
+      - prometheus
+
 volumes:
   shard1-a-datos:
   shard2-a-datos:
   cfg1-datos:
   mysql-primario-datos:
+  prometheus-datos:
+  grafana-datos:

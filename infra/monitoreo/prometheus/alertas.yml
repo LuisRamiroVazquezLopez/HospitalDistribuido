@@ -1,0 +1,60 @@
+# Reglas de alerta. Se ven en Prometheus (http://PC1:9090/alerts) y en el tablero de Grafana.
+
+groups:
+  - name: hospital
+    rules:
+      - alert: ExporterSinRespuesta
+        expr: up == 0
+        for: 15s
+        labels: { severidad: critica }
+        annotations:
+          resumen: "{{ $labels.servicio }} no responde"
+
+      - alert: BaseDeDatosCaida
+        expr: mysql_up == 0 or pg_up == 0
+        for: 10s
+        labels: { severidad: critica }
+        annotations:
+          resumen: "{{ $labels.servicio }}: el exporter no logra conectarse a la base"
+
+      - alert: ReplicaMySQLDetenida
+        expr: mysql_slave_status_replica_io_running == 0 or mysql_slave_status_replica_sql_running == 0
+        for: 10s
+        labels: { severidad: critica }
+        annotations:
+          resumen: "La réplica de MySQL dejó de replicar"
+
+      - alert: RetrasoReplicaMySQL
+        expr: mysql_slave_status_seconds_behind_source > 30
+        for: 30s
+        labels: { severidad: advertencia }
+        annotations:
+          resumen: "La réplica de MySQL va {{ $value }} s atrás del primario"
+
+      - alert: RetrasoStandbyPostgreSQL
+        expr: pg_replication_lag_seconds > 30 and pg_replication_is_replica == 1
+        for: 30s
+        labels: { severidad: advertencia }
+        annotations:
+          resumen: "El standby de PostgreSQL va {{ $value }} s atrás"
+
+      - alert: StandbyPostgreSQLDesconectado
+        expr: absent(pg_stat_replication_pg_wal_lsn_diff)
+        for: 15s
+        labels: { severidad: critica }
+        annotations:
+          resumen: "El primario de PostgreSQL no tiene ningún standby conectado"
+
+      - alert: MiembroMongoCaido
+        expr: mongodb_members_health == 0
+        for: 10s
+        labels: { severidad: critica }
+        annotations:
+          resumen: "{{ $labels.rs_nm }}: el miembro {{ $labels.member_idx }} no responde"
+
+      - alert: ProcesosConFallas
+        expr: sum(rate(hospital_procesos_total{resultado!="completo"}[1m])) > 0
+        for: 15s
+        labels: { severidad: advertencia }
+        annotations:
+          resumen: "Hay atenciones que no terminan completas (pendientes, compensadas o fallidas)"

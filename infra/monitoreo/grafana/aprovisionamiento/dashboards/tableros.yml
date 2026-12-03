@@ -1,0 +1,10 @@
+# Grafana carga al arrancar los tableros (JSON) de esta carpeta
+apiVersion: 1
+
+providers:
+  - name: hospital
+    folder: Hospital distribuido
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/tableros

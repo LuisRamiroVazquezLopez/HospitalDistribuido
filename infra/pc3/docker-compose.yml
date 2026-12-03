@@ -108,6 +108,24 @@ services:
               -D "$$PGDATA" -X stream -S standby_pc3 -R -P
         fi
         exec docker-entrypoint.sh postgres
+  mysql-exporter-replica:
+    image: prom/mysqld-exporter:v0.21.0
+    container_name: mysql-exporter-replica
+    ports:
+      - "9105:9104"
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${EXPORTER_PASSWORD}
+    command: ["--mysqld.address=mysql-replica:3306", "--mysqld.username=exporter"]
+
+  postgres-exporter-standby:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    container_name: postgres-exporter-standby
+    ports:
+      - "9188:9187"
+    environment:
+      DATA_SOURCE_URI: postgres-standby:5432/hospital?sslmode=disable
+      DATA_SOURCE_USER: exporter
+      DATA_SOURCE_PASS: ${EXPORTER_PASSWORD}
 volumes:
   shard1-c-datos:
   shard2-c-datos:

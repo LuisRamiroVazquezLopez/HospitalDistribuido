@@ -93,6 +93,15 @@ services:
       - max_replication_slots=10
       - -c
       - hot_standby=on
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    container_name: postgres-exporter
+    ports:
+      - "9187:9187"
+    environment:
+      DATA_SOURCE_URI: postgres-primario:5432/hospital?sslmode=disable
+      DATA_SOURCE_USER: exporter
+      DATA_SOURCE_PASS: ${EXPORTER_PASSWORD}
 volumes:
   shard1-b-datos:
   shard2-b-datos:

@@ -1,0 +1,52 @@
+# Configuración de Prometheus (corre en PC1).
+# Prometheus no recibe datos: cada 5 s va a buscarlos a cada exporter (scrape).
+# __PC1_IP__, __PC2_IP__ y __PC3_IP__ se reemplazan por las IPs del .env al arrancar el contenedor.
+
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - /etc/prometheus/origen/alertas.yml
+
+scrape_configs:
+  # La API: latencia por etapa, procesos por resultado y servicios arriba
+  - job_name: api
+    metrics_path: /metrics/
+    static_configs:
+      - targets: ["__PC1_IP__:8000"]
+        labels: { servicio: "API (PC1)" }
+
+  # CPU, RAM y disco de cada laptop (exporters nativos, fuera de Docker)
+  - job_name: equipos
+    static_configs:
+      - targets: ["__PC1_IP__:9100"]
+        labels: { servicio: "PC1 (macOS)" }
+      - targets: ["__PC2_IP__:9182"]
+        labels: { servicio: "PC2 (Windows)" }
+      - targets: ["__PC3_IP__:9182"]
+        labels: { servicio: "PC3 (Windows)" }
+
+  - job_name: mysql
+    static_configs:
+      - targets: ["__PC1_IP__:9104"]
+        labels: { servicio: "MySQL primario (PC1)" }
+      - targets: ["__PC3_IP__:9105"]
+        labels: { servicio: "MySQL réplica (PC3)" }
+
+  - job_name: postgres
+    static_configs:
+      - targets: ["__PC2_IP__:9187"]
+        labels: { servicio: "PostgreSQL primario (PC2)" }
+      - targets: ["__PC3_IP__:9188"]
+        labels: { servicio: "PostgreSQL standby (PC3)" }
+
+  # Un exporter por replica set: se conecta al conjunto (no a un nodo) y reporta a sus 3 miembros
+  - job_name: mongodb
+    static_configs:
+      - targets: ["__PC1_IP__:9216"]
+        labels: { servicio: "MongoDB rs-config" }
+      - targets: ["__PC1_IP__:9217"]
+        labels: { servicio: "MongoDB rs-shard1" }
+      - targets: ["__PC1_IP__:9218"]
+        labels: { servicio: "MongoDB rs-shard2" }
