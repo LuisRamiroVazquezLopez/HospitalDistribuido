@@ -1,0 +1,4 @@
+faker
+pymysql[rsa]
+psycopg[binary]
+pymongo
