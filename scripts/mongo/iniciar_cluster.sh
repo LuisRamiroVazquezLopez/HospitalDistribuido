@@ -37,7 +37,7 @@ docker exec shard1-a mongosh --port 27201 --quiet --eval "
 rs.initiate({
   _id: 'rs-shard1',
   members: [
-    { _id: 0, host: '$PC1_IP:27201' },
+    { _id: 0, host: '$PC1_IP:27201', priority: 2 },
     { _id: 1, host: '$PC2_IP:27202' },
     { _id: 2, host: '$PC3_IP:27203' }
   ]
@@ -49,7 +49,7 @@ docker exec shard2-a mongosh --port 27301 --quiet --eval "
 rs.initiate({
   _id: 'rs-shard2',
   members: [
-    { _id: 0, host: '$PC1_IP:27301' },
+    { _id: 0, host: '$PC1_IP:27301', priority:2 },
     { _id: 1, host: '$PC2_IP:27302' },
     { _id: 2, host: '$PC3_IP:27303' }
   ]
